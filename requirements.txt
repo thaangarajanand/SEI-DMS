@@ -1,0 +1,8 @@
+flask
+pypdf
+python-docx
+openpyxl
+pandas
+scikit-learn
+pytesseract
+Pillow

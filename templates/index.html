@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEI Smart Document Intelligence & Enterprise File Management</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-badge">SEI</div>
+            <div>
+                <h1>SEI DocIntel</h1>
+                <span>Enterprise File OS</span>
+            </div>
+        </div>
+        <nav class="nav-menu">
+            <button class="nav-item active" data-tab="dashboard">Analytics Dashboard</button>
+            <button class="nav-item" data-tab="search">Intelligent Search</button>
+            <button class="nav-item" data-tab="projects">Project Status Hub</button>
+            <button class="nav-item" data-tab="hr">Employee & Skill Matrix</button>
+            <button class="nav-item" data-tab="hierarchy">Enterprise Taxonomy</button>
+            <button class="nav-item" data-tab="similarity">Similarity & Duplicates</button>
+            <button class="nav-item" data-tab="unrecognized">Unrecognized Files</button>
+            <button class="nav-item" data-tab="admin">Scan & Admin Rules</button>
+        </nav>
+        <div class="sidebar-footer">
+            <div id="scan-indicator" class="status-pill idle">Scanner Idle</div>
+            <a href="/api/export/report" class="btn-outline">Export CSV Report</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div class="nl-bar">
+                <input type="text" id="global-nl-input" placeholder="Ask in natural language: e.g. 'Find ABC Company invoices from 2025', 'Show backup MP4 files', or 'Show all PRT and STEP files'...">
+                <button onclick="runGlobalNLSearch()" class="btn-primary">Search</button>
+            </div>
+            <button onclick="triggerQuickScan()" class="btn-accent" id="quick-scan-btn">Scan PC Now</button>
+        </header>
+
+        <section id="tab-dashboard" class="tab-panel active">
+            <div class="kpi-grid" id="kpi-container"></div>
+            <div class="charts-grid">
+                <div class="card"><h3>Department-Wise File Distribution (With Date Starting)</h3><canvas id="chart-dept"></canvas></div>
+                <div class="card"><h3>Year-Wise Document Volume (Modified Date)</h3><canvas id="chart-year"></canvas></div>
+                <div class="card"><h3>Project Status Overview</h3><canvas id="chart-proj-status"></canvas></div>
+                <div class="card"><h3>File Format Breakdown (Docs, Images, Video, CAD)</h3><canvas id="chart-format"></canvas></div>
+                <div class="card"><h3>Top Customers by Volume</h3><canvas id="chart-cust"></canvas></div>
+                <div class="card"><h3>HR Records Breakdown</h3><canvas id="chart-hr"></canvas></div>
+            </div>
+        </section>
+
+        <section id="tab-search" class="tab-panel">
+            <div class="card filter-panel">
+                <h3>Multi-Dimensional Enterprise Search (Modified Date, Backup, Media & Software Version)</h3>
+                <div class="filter-grid">
+                    <input type="text" id="f-keyword" placeholder="Keywords / Content / Exact Name">
+                    <input type="text" id="f-year" placeholder="Year (e.g. 2021, 2025)">
+                    <select id="f-dept"><option value="">All Departments</option></select>
+                    <select id="f-format">
+                        <option value="">All Formats (Docs, Images, Video, CAD)</option>
+                        <option value="Image">Image (JPG, PNG, HEIC...)</option>
+                        <option value="Audio/Video">Audio/Video (MP4, MP3, WAV...)</option>
+                        <option value="Document">Document (PDF, DOCX, XLSX...)</option>
+                        <option value="Engineering/CAD">Engineering/CAD (PRT, STEP...)</option>
+                        <option value="Robotics/AI">Robotics/AI</option>
+                    </select>
+                    <select id="f-backup">
+                        <option value="">All Files (Include Backups)</option>
+                        <option value="true">Backup / Recovery Files Only</option>
+                    </select>
+                    <input type="text" id="f-customer" placeholder="Customer Name">
+                    <input type="text" id="f-employee" placeholder="Employee Name">
+                    <select id="f-class">
+                        <option value="">Personal & Company</option>
+                        <option value="Company">Company Only</option>
+                        <option value="Personal">Personal Only</option>
+                        <option value="Needs Verification">Needs Verification</option>
+                    </select>
+                    <input type="text" id="f-ext" placeholder="Extension (e.g. .mp4, .jpg, .prt)">
+                    <input type="text" id="f-pc" placeholder="PC / Device Name">
+                </div>
+                <div class="filter-actions">
+                    <button onclick="executeFilteredSearch()" class="btn-primary">Apply Filters</button>
+                    <button onclick="resetSearchFilters()" class="btn-outline">Reset</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-header">
+                    <h3>Matched Documents (<span id="search-count">0</span>)</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File Name & Location</th>
+                                <th>Format & Backup</th>
+                                <th>Modified Date & Created</th>
+                                <th>Software / Version</th>
+                                <th>Class & Dept</th>
+                                <th>Customer</th>
+                                <th>PC Name</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="search-results-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-projects" class="tab-panel">
+            <div class="card">
+                <h3>Enterprise Project Lifecycle Tracker</h3>
+                <div id="projects-container" class="project-cards"></div>
+            </div>
+        </section>
+
+        <section id="tab-hr" class="tab-panel">
+            <div class="card">
+                <h3>Employee Skill Matrix, Training & Appraisal Records</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee Name</th>
+                                <th>Department</th>
+                                <th>Record Type</th>
+                                <th>Year & Modified Date</th>
+                                <th>Technical Skills</th>
+                                <th>Non-Technical / Topic / Notes</th>
+                                <th>Data Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hr-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-hierarchy" class="tab-panel">
+            <div class="card">
+                <h3>Structured Classification Tree (Year → Department → Customer → Category → Type)</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Department</th>
+                                <th>Customer</th>
+                                <th>Category</th>
+                                <th>Document Type</th>
+                                <th>File Count</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hierarchy-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-similarity" class="tab-panel">
+            <div class="card info-banner">
+                <strong>Algorithmic Transparency:</strong> Exact duplicates use 256-bit cryptographic <code>SHA-256</code> file hashes (100% match). Content similarity uses <code>TF-IDF</code> n-gram vectorization + <code>Cosine Similarity</code> (threshold ≥ 75%). Original files are never deleted automatically.
+            </div>
+            <div class="card">
+                <h3>Detected Similar & Duplicate Files</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Match Type</th>
+                                <th>Score</th>
+                                <th>File A</th>
+                                <th>File B</th>
+                                <th>Dept / Modified Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="similarity-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-unrecognized" class="tab-panel">
+            <div class="card">
+                <h3>Unrecognized, Corrupted & Inaccessible Files</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Extension</th>
+                                <th>Modified Date</th>
+                                <th>Issue Category</th>
+                                <th>Failure Reason</th>
+                                <th>PC Name</th>
+                                <th>Manual Classification</th>
+                            </tr>
+                        </thead>
+                        <tbody id="unrecognized-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-admin" class="tab-panel">
+            <div class="two-col">
+                <div class="card">
+                    <h3>Target Scan Drives & Directories (Read-Only)</h3>
+                    <textarea id="scan-paths-input" rows="5">{% for p in default_paths %}{{ p }}&#10;{% endfor %}</textarea>
+                    <button onclick="startCustomScan()" class="btn-primary" style="margin-top:10px;">Start Directory Scan</button>
+                </div>
+                <div class="card">
+                    <h3>Department Taxonomy & Keywords</h3>
+                    <div class="dept-form">
+                        <input type="text" id="new-dept-name" placeholder="Department Name">
+                        <input type="text" id="new-dept-kw" placeholder="Comma-separated keywords">
+                        <button onclick="saveDepartment()" class="btn-primary">Add / Update</button>
+                    </div>
+                    <div id="dept-list" class="dept-list"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
